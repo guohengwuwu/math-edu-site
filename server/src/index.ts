@@ -8,10 +8,12 @@ import diagnoseRouter from './routes/diagnose';
 import knowledgeRouter from './routes/knowledge';
 import practiceRouter from './routes/practice';
 import dashboardRouter from './routes/dashboard';
+import teacherRouter from './routes/teacher';
 
 const app = express();
 
-app.use(cors());
+// 生产环境通过 CORS_ORIGIN 限制来源；未配置时保持开放，便于本地开发
+app.use(cors(config.corsOrigin ? { origin: config.corsOrigin.split(',').map((s) => s.trim()) } : undefined));
 app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/health', healthRouter);
@@ -21,6 +23,7 @@ app.use('/api/diagnose', diagnoseRouter);
 app.use('/api/knowledge-points', knowledgeRouter);
 app.use('/api/practice', practiceRouter);
 app.use('/api/dashboard', dashboardRouter);
+app.use('/api/teacher', teacherRouter);
 
 app.listen(config.port, () => {
   console.log(`API 已启动: http://localhost:${config.port}`);

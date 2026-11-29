@@ -13,7 +13,8 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (getStoredUser()) return <Navigate to="/" replace />;
+  const stored = getStoredUser();
+  if (stored) return <Navigate to={stored.role === 'teacher' ? '/teacher/questions' : '/'} replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -28,7 +29,7 @@ export default function Login() {
         ? await login(account.trim(), password)
         : await register(displayName.trim(), grade, password);
       setAuth(data.token, data.user);
-      navigate('/', { replace: true });
+      navigate(data.user.role === 'teacher' ? '/teacher/questions' : '/', { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : '操作失败');
     } finally {

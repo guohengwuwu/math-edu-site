@@ -7,6 +7,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL || '',
   deepseekApiKey: process.env.DEEPSEEK_API_KEY || '',
   jwtSecret: process.env.JWT_SECRET || 'change-me-in-production',
+  corsOrigin: process.env.CORS_ORIGIN || '',
   get isDemo() {
     return !this.databaseUrl || !this.deepseekApiKey;
   },

@@ -93,7 +93,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const res = await fetch(`/api${path}`, { ...init, headers });
+  // 本地开发走 Vite 代理；生产构建设置 VITE_API_BASE 指向独立后端域名
+  const apiBase = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '');
+  const res = await fetch(`${apiBase}/api${path}`, { ...init, headers });
   let data: Record<string, unknown>;
   try {
     data = (await res.json()) as Record<string, unknown>;
@@ -211,4 +213,114 @@ export interface DashboardData {
 
 export function getDashboard() {
   return request<DashboardData>('/dashboard');
+}
+
+// ---------- 教师端 ----------
+
+export interface TeacherQuestion {
+  id: string;
+  question_type: '单选' | '多选' | '填空' | '解答';
+  stem: string;
+  options: string[] | null;
+  answer: string;
+  solution: string;
+  difficulty: number;
+  difficulty_label: string;
+  exam_point_tags: string[];
+  source: string;
+  source_detail: string | null;
+  score: number;
+  time_estimate: number;
+  status: 'draft' | 'reviewed' | 'published';
+  generated_by_ai: boolean;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_by: string;
+  created_at: string;
+  points: { id: string; code: string; title: string; chapter: string }[];
+}
+
+export interface QuestionInput {
+  knowledgePointIds: string[];
+  questionType: '单选' | '多选' | '填空' | '解答';
+  stem: string;
+  options: string[] | null;
+  answer: string;
+  solution: string;
+  difficulty: number;
+  difficultyLabel: '基础' | '中档' | '提高' | '创新';
+  examPointTags: string[];
+  source: '教材改编' | '名校试题' | '2025全国二卷' | '2026全国二卷' | '原创';
+  sourceDetail: string | null;
+  score: number;
+  timeEstimate: number;
+}
+
+export interface QuestionListResponse {
+  items: TeacherQuestion[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export function listTeacherQuestions(params?: {
+  status?: string; difficulty?: string; source?: string; chapter?: string; keyword?: string;
+  page?: number; pageSize?: number;
+}) {
+  const query = new URLSearchParams();
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== '' && value !== null) query.set(key, String(value));
+  });
+  return request<QuestionListResponse>(`/teacher/questions?${query}`);
+}
+
+export function listReviewQuestions() {
+  return request<QuestionListResponse>('/teacher/review');
+}
+
+export function createQuestion(input: QuestionInput) {
+  return request<{ question: TeacherQuestion }>('/teacher/questions', {
+    method: 'POST', body: JSON.stringify(input),
+  });
+}
+
+export function updateQuestion(id: string, input: QuestionInput) {
+  return request<{ question: TeacherQuestion }>(`/teacher/questions/${id}`, {
+    method: 'PUT', body: JSON.stringify(input),
+  });
+}
+
+export function changeQuestionStatus(id: string, status: 'draft' | 'reviewed' | 'published') {
+  return request<{ question: TeacherQuestion }>(`/teacher/questions/${id}/status`, {
+    method: 'PATCH', body: JSON.stringify({ status }),
+  });
+}
+
+export interface StudentInsight {
+  id: string;
+  display_name: string;
+  grade: string | null;
+  created_at: string;
+  mistakes: number;
+  diagnoses: number;
+  sessions: number;
+  submitted: number;
+  avg_score: number | null;
+  last_active: string | null;
+}
+
+export interface StudentDetail {
+  student: { id: string; display_name: string; grade: string | null; created_at: string };
+  weakPoints: { chapter_title: string; section_title: string; point_title: string; curriculum_code: string; mastery_level: number; attempt_count: number; correct_count: number }[];
+  errorDistribution: { error_type: string; count: number }[];
+  recentMistakes: { id: string; content: string; created_at: string; error_type: string | null }[];
+  recentSessions: { id: string; level: string; score: number | null; submitted_at: string | null; created_at: string; question_count: number }[];
+}
+
+export function listStudentInsights() {
+  return request<{ items: StudentInsight[] }>('/teacher/insights');
+}
+
+export function getStudentInsight(id: string) {
+  return request<StudentDetail>(`/teacher/insights/${id}`);
 }

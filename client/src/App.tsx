@@ -7,6 +7,9 @@ import MistakesNew from './pages/MistakesNew';
 import Diagnosis from './pages/Diagnosis';
 import Practice from './pages/Practice';
 import Dashboard from './pages/Dashboard';
+import TeacherQuestions from './pages/TeacherQuestions';
+import TeacherReview from './pages/TeacherReview';
+import TeacherInsights from './pages/TeacherInsights';
 
 function Layout({ children }: { children: React.ReactNode }) {
   const user = getStoredUser();
@@ -30,6 +33,13 @@ function Layout({ children }: { children: React.ReactNode }) {
                 <Link to="/dashboard" className="hover:text-blue-600">学情看板</Link>
               </nav>
             )}
+            {user?.role === 'teacher' && (
+              <nav className="flex gap-4 text-sm text-slate-600">
+                <Link to="/teacher/questions" className="hover:text-blue-600">题库管理</Link>
+                <Link to="/teacher/review" className="hover:text-blue-600">内容审核</Link>
+                <Link to="/teacher/insights" className="hover:text-blue-600">学情查看</Link>
+              </nav>
+            )}
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs text-slate-500">{user?.displayName}{user?.role === 'teacher' ? '（教师）' : ''}</span>
@@ -47,10 +57,14 @@ function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+function defaultPath(role: User['role']) {
+  return role === 'teacher' ? '/teacher/questions' : '/';
+}
+
 function RequireAuth({ children, role }: { children: React.ReactNode; role?: User['role'] }) {
   const user = getStoredUser();
   if (!user) return <Navigate to="/login" replace />;
-  if (role && user.role !== role) return <Navigate to="/" replace />;
+  if (role && user.role !== role) return <Navigate to={defaultPath(user.role)} replace />;
   return <Layout>{children}</Layout>;
 }
 
@@ -65,6 +79,10 @@ export default function App() {
         <Route path="/mistakes/:id" element={<RequireAuth role="student"><Diagnosis /></RequireAuth>} />
         <Route path="/practice/:sessionId" element={<RequireAuth role="student"><Practice /></RequireAuth>} />
         <Route path="/dashboard" element={<RequireAuth role="student"><Dashboard /></RequireAuth>} />
+        <Route path="/teacher/questions" element={<RequireAuth role="teacher"><TeacherQuestions /></RequireAuth>} />
+        <Route path="/teacher/review" element={<RequireAuth role="teacher"><TeacherReview /></RequireAuth>} />
+        <Route path="/teacher/insights" element={<RequireAuth role="teacher"><TeacherInsights /></RequireAuth>} />
+        <Route path="/teacher/insights/:studentId" element={<RequireAuth role="teacher"><TeacherInsights /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
