@@ -2,8 +2,10 @@ import express from 'express';
 import cors from 'cors';
 import { config } from './config';
 import healthRouter from './routes/health';
+import authRouter from './routes/auth';
 import mistakesRouter from './routes/mistakes';
 import diagnoseRouter from './routes/diagnose';
+import knowledgeRouter from './routes/knowledge';
 
 const app = express();
 
@@ -11,8 +13,10 @@ app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/health', healthRouter);
+app.use('/api/auth', authRouter);
 app.use('/api/mistakes', mistakesRouter);
 app.use('/api/diagnose', diagnoseRouter);
+app.use('/api/knowledge-points', knowledgeRouter);
 
 app.listen(config.port, () => {
   console.log(`API 已启动: http://localhost:${config.port}`);
