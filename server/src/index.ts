@@ -9,6 +9,7 @@ import knowledgeRouter from './routes/knowledge';
 import practiceRouter from './routes/practice';
 import dashboardRouter from './routes/dashboard';
 import teacherRouter from './routes/teacher';
+import contentRouter from './routes/content';
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.use('/api/knowledge-points', knowledgeRouter);
 app.use('/api/practice', practiceRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/teacher', teacherRouter);
+app.use('/api', contentRouter);
 
 app.listen(config.port, () => {
   console.log(`API 已启动: http://localhost:${config.port}`);

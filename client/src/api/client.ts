@@ -324,3 +324,68 @@ export function listStudentInsights() {
 export function getStudentInsight(id: string) {
   return request<StudentDetail>(`/teacher/insights/${id}`);
 }
+
+// ---------- 阶段 4A：章节总结与专题练习 ----------
+
+export interface SummaryItem {
+  id: string;
+  chapter_no: string;
+  chapter_title: string;
+  section_no: string;
+  section_title: string;
+  core_knowledge: string;
+  common_mistakes: string[];
+  curriculum_requirement: string;
+  academic_requirement: string;
+  core_literacy: string[];
+  status: string;
+  updated_at: string;
+}
+
+export interface SummaryDetail extends SummaryItem {
+  typical_examples: { questionId: string; stem: string; target: string; note: string }[];
+  points: { id: string; code: string; title: string }[];
+  example_questions: {
+    id: string; stem: string; options: string[] | null; answer: string;
+    solution: string; type: string; score: number;
+  }[];
+}
+
+export function listSummaries(params?: { chapter?: string; section?: string }) {
+  const query = new URLSearchParams();
+  if (params?.chapter) query.set('chapter', params.chapter);
+  if (params?.section) query.set('section', params.section);
+  return request<{ items: SummaryItem[] }>(`/summaries?${query}`);
+}
+
+export function getSummary(id: string) {
+  return request<{ summary: SummaryDetail }>(`/summaries/${id}`);
+}
+
+export interface TopicItem {
+  id: string;
+  title: string;
+  description: string;
+  chapter_nos: string[];
+  difficulty_range: number[];
+  practice_config: Record<string, unknown>;
+  question_count: number;
+  status: string;
+}
+
+export function listTopics() {
+  return request<{ items: TopicItem[] }>('/topics');
+}
+
+export function getTopic(id: string) {
+  return request<{
+    topic: TopicItem & { knowledge_point_ids: string[]; question_ids: string[] };
+    questions: { id: string; questionType: string; stem: string; options: string[] | null; difficultyLabel: string; score: number; solution: string }[];
+  }>(`/topics/${id}`);
+}
+
+export function startTopicPractice(id: string) {
+  return request<{ sessionId: string; level: string; questions: PracticeQuestion[] }>(`/topics/${id}/practice`, {
+    method: 'POST', body: JSON.stringify({}),
+  });
+}

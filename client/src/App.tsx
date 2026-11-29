@@ -10,6 +10,8 @@ import Dashboard from './pages/Dashboard';
 import TeacherQuestions from './pages/TeacherQuestions';
 import TeacherReview from './pages/TeacherReview';
 import TeacherInsights from './pages/TeacherInsights';
+import Summaries from './pages/Summaries';
+import Topics from './pages/Topics';
 
 function Layout({ children }: { children: React.ReactNode }) {
   const user = getStoredUser();
@@ -29,6 +31,8 @@ function Layout({ children }: { children: React.ReactNode }) {
             {user?.role === 'student' && (
               <nav className="flex gap-4 text-sm text-slate-600">
                 <Link to="/" className="hover:text-blue-600">首页</Link>
+                <Link to="/summaries" className="hover:text-blue-600">知识总结</Link>
+                <Link to="/topics" className="hover:text-blue-600">专题练习</Link>
                 <Link to="/mistakes" className="hover:text-blue-600">错题本</Link>
                 <Link to="/dashboard" className="hover:text-blue-600">学情看板</Link>
               </nav>
@@ -79,6 +83,10 @@ export default function App() {
         <Route path="/mistakes/:id" element={<RequireAuth role="student"><Diagnosis /></RequireAuth>} />
         <Route path="/practice/:sessionId" element={<RequireAuth role="student"><Practice /></RequireAuth>} />
         <Route path="/dashboard" element={<RequireAuth role="student"><Dashboard /></RequireAuth>} />
+        <Route path="/summaries" element={<RequireAuth role="student"><Summaries /></RequireAuth>} />
+        <Route path="/summaries/:id" element={<RequireAuth role="student"><Summaries /></RequireAuth>} />
+        <Route path="/topics" element={<RequireAuth role="student"><Topics /></RequireAuth>} />
+        <Route path="/topics/:id" element={<RequireAuth role="student"><Topics /></RequireAuth>} />
         <Route path="/teacher/questions" element={<RequireAuth role="teacher"><TeacherQuestions /></RequireAuth>} />
         <Route path="/teacher/review" element={<RequireAuth role="teacher"><TeacherReview /></RequireAuth>} />
         <Route path="/teacher/insights" element={<RequireAuth role="teacher"><TeacherInsights /></RequireAuth>} />
