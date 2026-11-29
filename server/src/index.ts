@@ -10,6 +10,8 @@ import practiceRouter from './routes/practice';
 import dashboardRouter from './routes/dashboard';
 import teacherRouter from './routes/teacher';
 import contentRouter from './routes/content';
+import papersRouter from './routes/papers';
+import sourcesRouter from './routes/sources';
 
 const app = express();
 
@@ -26,6 +28,8 @@ app.use('/api/practice', practiceRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/teacher', teacherRouter);
 app.use('/api', contentRouter);
+app.use('/api/papers', papersRouter);
+app.use('/api/sources', sourcesRouter);
 
 app.listen(config.port, () => {
   console.log(`API 已启动: http://localhost:${config.port}`);

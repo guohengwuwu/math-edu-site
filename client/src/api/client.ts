@@ -389,3 +389,102 @@ export function startTopicPractice(id: string) {
     method: 'POST', body: JSON.stringify({}),
   });
 }
+
+// ---------- 阶段 4B：预测卷与名校试题 ----------
+
+export interface PaperItem {
+  id: string;
+  paper_type: string;
+  title: string;
+  cover_range: string;
+  total_score: number;
+  duration: number;
+  question_count: number;
+  status: string;
+  created_at: string;
+}
+
+export interface PaperQuestion {
+  questionNo: number;
+  id: string;
+  questionType: '单选' | '多选' | '填空' | '解答';
+  stem: string;
+  options: string[] | null;
+  difficultyLabel: string;
+  score: number;
+}
+
+export interface PaperDetail {
+  paper: {
+    id: string; paperType: string; title: string; coverRange: string;
+    structure: Record<string, unknown>; totalScore: number; duration: number; status: string;
+  };
+  questions: PaperQuestion[];
+}
+
+export function listPapers(params?: { type?: string }) {
+  const query = new URLSearchParams();
+  if (params?.type) query.set('type', params.type);
+  return request<{ items: PaperItem[] }>(`/papers?${query}`);
+}
+
+export function getPaper(id: string) {
+  return request<PaperDetail>(`/papers/${id}`);
+}
+
+export interface AttemptQuestion {
+  questionNo: number;
+  questionId: string;
+  questionType: '单选' | '多选' | '填空' | '解答';
+  stem: string;
+  options: string[] | null;
+  score: number;
+  userAnswer: string | null;
+  answer?: string;
+  solution?: string;
+  correct?: boolean | null;
+}
+
+export function startPaper(id: string) {
+  return request<{
+    attemptId: string; duration: number; title: string;
+    questions: { questionNo: number; questionId: string; questionType: string; stem: string; options: string[] | null; score: number }[];
+  }>(`/papers/${id}/start`, { method: 'POST', body: JSON.stringify({}) });
+}
+
+export function getAttempt(id: string) {
+  return request<{
+    attempt: { id: string; submittedAt: string | null; createdAt: string; totalScore: number | null; correctCount: number | null; title: string; duration: number };
+    questions: AttemptQuestion[];
+  }>(`/papers/attempts/${id}`);
+}
+
+export function submitPaper(id: string, answers: { questionId: string; answer: string; selfResult?: 'correct' | 'wrong' }[]) {
+  return request<{
+    totalScore: number; fullScore: number; correctCount: number; totalCount: number;
+    results: { questionNo: number; questionId: string; correct: boolean | null; earned: number; score: number; hint?: string }[];
+  }>(`/papers/attempts/${id}/submit`, { method: 'POST', body: JSON.stringify({ answers }) });
+}
+
+export interface ExamSource {
+  id: string;
+  source_name: string;
+  year: number;
+  exam_name: string;
+  source_url: string | null;
+  summary: string;
+  copyright_note: string;
+  status: string;
+  question_count: number;
+}
+
+export function listSources() {
+  return request<{ items: ExamSource[] }>('/sources');
+}
+
+export function getSource(id: string) {
+  return request<{
+    source: ExamSource;
+    questions: { id: string; questionType: string; stem: string; options: string[] | null; solution: string; score: number; sourceDetail: string | null }[];
+  }>(`/sources/${id}`);
+}

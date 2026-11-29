@@ -12,6 +12,10 @@ import TeacherReview from './pages/TeacherReview';
 import TeacherInsights from './pages/TeacherInsights';
 import Summaries from './pages/Summaries';
 import Topics from './pages/Topics';
+import Papers from './pages/Papers';
+import PaperPractice from './pages/PaperPractice';
+import PaperResult from './pages/PaperResult';
+import TeacherPapers from './pages/TeacherPapers';
 
 function Layout({ children }: { children: React.ReactNode }) {
   const user = getStoredUser();
@@ -33,6 +37,7 @@ function Layout({ children }: { children: React.ReactNode }) {
                 <Link to="/" className="hover:text-blue-600">首页</Link>
                 <Link to="/summaries" className="hover:text-blue-600">知识总结</Link>
                 <Link to="/topics" className="hover:text-blue-600">专题练习</Link>
+                <Link to="/papers" className="hover:text-blue-600">预测卷</Link>
                 <Link to="/mistakes" className="hover:text-blue-600">错题本</Link>
                 <Link to="/dashboard" className="hover:text-blue-600">学情看板</Link>
               </nav>
@@ -42,6 +47,7 @@ function Layout({ children }: { children: React.ReactNode }) {
                 <Link to="/teacher/questions" className="hover:text-blue-600">题库管理</Link>
                 <Link to="/teacher/review" className="hover:text-blue-600">内容审核</Link>
                 <Link to="/teacher/insights" className="hover:text-blue-600">学情查看</Link>
+                <Link to="/teacher/papers" className="hover:text-blue-600">试卷管理</Link>
               </nav>
             )}
           </div>
@@ -87,10 +93,17 @@ export default function App() {
         <Route path="/summaries/:id" element={<RequireAuth role="student"><Summaries /></RequireAuth>} />
         <Route path="/topics" element={<RequireAuth role="student"><Topics /></RequireAuth>} />
         <Route path="/topics/:id" element={<RequireAuth role="student"><Topics /></RequireAuth>} />
+        <Route path="/papers" element={<RequireAuth role="student"><Papers /></RequireAuth>} />
+        <Route path="/papers/:id" element={<RequireAuth role="student"><Papers /></RequireAuth>} />
+        <Route path="/sources/:id" element={<RequireAuth role="student"><Papers /></RequireAuth>} />
+        <Route path="/paper/:attemptId" element={<RequireAuth role="student"><PaperPractice /></RequireAuth>} />
+        <Route path="/paper-result/:attemptId" element={<RequireAuth role="student"><PaperResult /></RequireAuth>} />
         <Route path="/teacher/questions" element={<RequireAuth role="teacher"><TeacherQuestions /></RequireAuth>} />
         <Route path="/teacher/review" element={<RequireAuth role="teacher"><TeacherReview /></RequireAuth>} />
         <Route path="/teacher/insights" element={<RequireAuth role="teacher"><TeacherInsights /></RequireAuth>} />
         <Route path="/teacher/insights/:studentId" element={<RequireAuth role="teacher"><TeacherInsights /></RequireAuth>} />
+        <Route path="/teacher/papers" element={<RequireAuth role="teacher"><TeacherPapers /></RequireAuth>} />
+        <Route path="/teacher/papers/:id" element={<RequireAuth role="teacher"><TeacherPapers /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
