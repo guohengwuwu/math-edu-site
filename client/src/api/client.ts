@@ -157,3 +157,58 @@ export function diagnose(mistakeId: string) {
 export function listKnowledgePoints() {
   return request<{ items: KnowledgePoint[] }>('/knowledge-points');
 }
+
+export interface PracticeQuestion {
+  id: string;
+  questionType: '单选' | '多选' | '填空' | '解答';
+  stem: string;
+  options: string[] | null;
+  difficulty: number;
+  difficultyLabel: string;
+  generatedByAI: boolean;
+  score: number;
+}
+
+export function createPractice(diagnosisId: string) {
+  return request<{ sessionId: string; level: string; questions: PracticeQuestion[]; errorType: string }>('/practice', {
+    method: 'POST',
+    body: JSON.stringify({ diagnosisId }),
+  });
+}
+
+export interface ExerciseRecord {
+  id: string;
+  level: string;
+  content: string;
+  is_correct: boolean | null;
+  user_answer?: string;
+  question_type?: string;
+  options?: string[] | null;
+  correct_answer?: string | null;
+  correct_solution?: string | null;
+  difficulty_label?: string;
+}
+
+export function getPractice(sessionId: string) {
+  return request<{ session: { id: string; score: number | null; submitted_at: string | null }; exercises: ExerciseRecord[] }>(`/practice/${sessionId}`);
+}
+
+export function submitPractice(sessionId: string, answers: { questionId: string; answer: string; selfResult?: 'correct' | 'wrong' }[]) {
+  return request<{
+    score: number;
+    correctCount: number;
+    totalCount: number;
+    results: { questionId: string; correct: boolean | null; auto: boolean; hint?: string }[];
+  }>(`/practice/${sessionId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) });
+}
+
+export interface DashboardData {
+  overview: { mistakes: number; diagnoses: number; sessions: number; submitted: number; avg_score: number | null };
+  weakPoints: { chapter_title: string; section_title: string; point_title: string; curriculum_code: string; mastery_level: number; attempt_count: number }[];
+  errorDistribution: { type: string; count: number }[];
+  recentSessions: { id: string; level: string; score: number | null; submitted_at: string | null; created_at: string; question_count: number }[];
+}
+
+export function getDashboard() {
+  return request<DashboardData>('/dashboard');
+}

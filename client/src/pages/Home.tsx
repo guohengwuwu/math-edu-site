@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getHealth, getStoredUser, listMistakes, type Health, type MistakeItem } from '../api/client';
+import { getDashboard, getStoredUser, listMistakes, type DashboardData, type MistakeItem } from '../api/client';
 
 const ERROR_COLORS: Record<string, string> = {
   概念性错误: 'bg-purple-50 text-purple-700',
@@ -14,13 +14,13 @@ const ERROR_COLORS: Record<string, string> = {
 
 export default function Home() {
   const user = getStoredUser();
-  const [health, setHealth] = useState<Health | null>(null);
   const [mistakes, setMistakes] = useState<MistakeItem[]>([]);
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
 
   useEffect(() => {
-    getHealth().then(setHealth).catch(() => setHealth(null));
     if (user?.role === 'student') {
       listMistakes({ limit: 5 }).then((r) => setMistakes(r.items)).catch(() => {});
+      getDashboard().then(setDashboard).catch(() => {});
     }
   }, [user?.role]);
 
@@ -42,9 +42,9 @@ export default function Home() {
       <p className="mt-2 text-slate-600">从一道错题开始，找到真正卡住你的地方。</p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <StatCard label="已录入错题" value={mistakes.length} to="/mistakes" hint="查看全部" />
-        <StatCard label="已诊断" value={mistakes.filter((m) => m.diagnosis_id).length} to="/mistakes" hint="定位薄弱点" />
-        <StatCard label="服务状态" value={health?.mode === 'live' ? '正常' : '演示'} to="#" hint={health?.db === 'ok' ? '数据库已连接' : '请检查配置'} />
+        <StatCard label="已录入错题" value={dashboard?.overview.mistakes ?? mistakes.length} to="/mistakes" hint="查看全部" />
+        <StatCard label="已诊断" value={dashboard?.overview.diagnoses ?? mistakes.filter((m) => m.diagnosis_id).length} to="/mistakes" hint="定位薄弱点" />
+        <StatCard label="练习次数" value={dashboard?.overview.sessions ?? 0} to="/dashboard" hint={`均分 ${dashboard?.overview.avg_score ?? '—'}`} />
       </div>
 
       <section className="mt-8 grid gap-4 md:grid-cols-2">

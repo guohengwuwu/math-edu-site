@@ -36,7 +36,9 @@ CREATE TABLE IF NOT EXISTS practice_sessions (
 -- 既有练习表关联会话与题库题目
 ALTER TABLE exercises
   ADD COLUMN IF NOT EXISTS session_id UUID REFERENCES practice_sessions(id) ON DELETE CASCADE,
-  ADD COLUMN IF NOT EXISTS question_id UUID REFERENCES questions(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS question_id UUID REFERENCES questions(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS user_answer TEXT,
+  ADD COLUMN IF NOT EXISTS solution TEXT;
 
 -- 知识点掌握度
 CREATE TABLE IF NOT EXISTS student_mastery (

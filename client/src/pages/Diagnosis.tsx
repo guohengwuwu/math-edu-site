@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { getMistake, type DiagnosisDetail, type DiagnosisResult } from '../api/client';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { createPractice, getMistake, type DiagnosisDetail, type DiagnosisResult } from '../api/client';
 
 const TYPE_COLORS: Record<string, string> = {
   概念性错误: 'bg-purple-100 text-purple-800',
@@ -14,12 +14,28 @@ const TYPE_COLORS: Record<string, string> = {
 
 export default function Diagnosis() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const location = useLocation();
   const passed = (location.state as { result?: DiagnosisResult; demo?: boolean } | null)?.result;
   const [result, setResult] = useState<DiagnosisResult | null>(passed ?? null);
   const [content, setContent] = useState('');
   const [historical, setHistorical] = useState<DiagnosisDetail[]>([]);
   const [error, setError] = useState('');
+  const [startingPractice, setStartingPractice] = useState(false);
+
+  async function startPractice() {
+    if (!result) return;
+    setStartingPractice(true);
+    setError('');
+    try {
+      const session = await createPractice(result.id);
+      navigate(`/practice/${session.sessionId}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '练习生成失败');
+    } finally {
+      setStartingPractice(false);
+    }
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -118,11 +134,13 @@ export default function Diagnosis() {
       </section>
 
       <div className="mt-6 flex items-center gap-4">
-        <button disabled className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white opacity-50" title="3B 批次开放">
-          生成针对性练习（即将开放）
+        <button onClick={() => void startPractice()} disabled={startingPractice}
+          className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50">
+          {startingPractice ? '正在选题…' : '生成针对性练习 →'}
         </button>
         <Link to="/mistakes/new" className="text-sm text-blue-600 hover:underline">再录入一道 →</Link>
       </div>
+      {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
       {(location.state as { demo?: boolean } | null)?.demo && (
         <p className="mt-6 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">

@@ -5,6 +5,8 @@ import Home from './pages/Home';
 import Mistakes from './pages/Mistakes';
 import MistakesNew from './pages/MistakesNew';
 import Diagnosis from './pages/Diagnosis';
+import Practice from './pages/Practice';
+import Dashboard from './pages/Dashboard';
 
 function Layout({ children }: { children: React.ReactNode }) {
   const user = getStoredUser();
@@ -25,7 +27,7 @@ function Layout({ children }: { children: React.ReactNode }) {
               <nav className="flex gap-4 text-sm text-slate-600">
                 <Link to="/" className="hover:text-blue-600">首页</Link>
                 <Link to="/mistakes" className="hover:text-blue-600">错题本</Link>
-                <span className="text-slate-300" title="3B 批次开放">学情看板</span>
+                <Link to="/dashboard" className="hover:text-blue-600">学情看板</Link>
               </nav>
             )}
           </div>
@@ -61,6 +63,8 @@ export default function App() {
         <Route path="/mistakes" element={<RequireAuth role="student"><Mistakes /></RequireAuth>} />
         <Route path="/mistakes/new" element={<RequireAuth role="student"><MistakesNew /></RequireAuth>} />
         <Route path="/mistakes/:id" element={<RequireAuth role="student"><Diagnosis /></RequireAuth>} />
+        <Route path="/practice/:sessionId" element={<RequireAuth role="student"><Practice /></RequireAuth>} />
+        <Route path="/dashboard" element={<RequireAuth role="student"><Dashboard /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
