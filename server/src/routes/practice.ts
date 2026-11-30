@@ -242,15 +242,23 @@ router.post('/:sessionId/submit', async (req, res) => {
       // 掌握度 = 正确次数 / 尝试次数 × 100；不确定答案不计入正确但计入尝试
       const gained = grade.correct === true ? 1 : 0;
       for (const kpId of (row.knowledge_point_ids ?? []) as string[]) {
-        await pool.query(
+        const updated = await pool.query<{ mastery_level: number; attempt_count: number; correct_count: number }>(
           `INSERT INTO student_mastery (student_id, knowledge_point_id, attempt_count, correct_count, mastery_level, last_practiced_at)
            VALUES ($1,$2,1,$3,$4,now())
            ON CONFLICT (student_id, knowledge_point_id) DO UPDATE SET
              attempt_count = student_mastery.attempt_count + 1,
              correct_count = student_mastery.correct_count + EXCLUDED.correct_count,
              mastery_level = (ROUND(100.0 * (student_mastery.correct_count + EXCLUDED.correct_count) / (student_mastery.attempt_count + 1)))::int,
-             last_practiced_at = now()`,
+             last_practiced_at = now()
+           RETURNING mastery_level, attempt_count, correct_count`,
           [s.rows[0].student_id, kpId, gained, gained * 100],
+        );
+        // 阶段 5：每次提交写一条历史快照，供趋势分析使用（预测卷不写，保持独立判分路径）
+        const snap = updated.rows[0];
+        await pool.query(
+          `INSERT INTO mastery_history (student_id, knowledge_point_id, mastery_level, attempt_count, correct_count, source)
+           VALUES ($1,$2,$3,$4,$5,'practice')`,
+          [s.rows[0].student_id, kpId, snap.mastery_level, snap.attempt_count, snap.correct_count],
         );
       }
       updates.push({ questionId: submission.questionId, correct: grade.correct, auto: grade.auto, hint: grade.hint });

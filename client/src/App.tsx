@@ -16,6 +16,7 @@ import Papers from './pages/Papers';
 import PaperPractice from './pages/PaperPractice';
 import PaperResult from './pages/PaperResult';
 import TeacherPapers from './pages/TeacherPapers';
+import TeacherAnalytics from './pages/TeacherAnalytics';
 
 function Layout({ children }: { children: React.ReactNode }) {
   const user = getStoredUser();
@@ -48,6 +49,7 @@ function Layout({ children }: { children: React.ReactNode }) {
                 <Link to="/teacher/review" className="hover:text-blue-600">内容审核</Link>
                 <Link to="/teacher/insights" className="hover:text-blue-600">学情查看</Link>
                 <Link to="/teacher/papers" className="hover:text-blue-600">试卷管理</Link>
+                <Link to="/teacher/analytics" className="hover:text-blue-600">数据分析</Link>
               </nav>
             )}
           </div>
@@ -104,6 +106,7 @@ export default function App() {
         <Route path="/teacher/insights/:studentId" element={<RequireAuth role="teacher"><TeacherInsights /></RequireAuth>} />
         <Route path="/teacher/papers" element={<RequireAuth role="teacher"><TeacherPapers /></RequireAuth>} />
         <Route path="/teacher/papers/:id" element={<RequireAuth role="teacher"><TeacherPapers /></RequireAuth>} />
+        <Route path="/teacher/analytics" element={<RequireAuth role="teacher"><TeacherAnalytics /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

@@ -12,6 +12,7 @@ import teacherRouter from './routes/teacher';
 import contentRouter from './routes/content';
 import papersRouter from './routes/papers';
 import sourcesRouter from './routes/sources';
+import analyticsRouter from './routes/analytics';
 
 const app = express();
 
@@ -30,6 +31,7 @@ app.use('/api/teacher', teacherRouter);
 app.use('/api', contentRouter);
 app.use('/api/papers', papersRouter);
 app.use('/api/sources', sourcesRouter);
+app.use('/api/analytics', analyticsRouter);
 
 app.listen(config.port, () => {
   console.log(`API 已启动: http://localhost:${config.port}`);

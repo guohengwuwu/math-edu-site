@@ -488,3 +488,47 @@ export function getSource(id: string) {
     questions: { id: string; questionType: string; stem: string; options: string[] | null; solution: string; score: number; sourceDetail: string | null }[];
   }>(`/sources/${id}`);
 }
+
+// ---------- 阶段 5A：教师数据分析 ----------
+
+export interface BehaviorData {
+  overview: {
+    students: number; active7d: number; activeRate: number;
+    mistakes: number; diagnoses: number; sessions: number; submitted: number;
+    submitRate: number; examTakers: number; examRate: number;
+  };
+  funnel: { mistakes: number; diagnosed: number; withPractice: number; submitted: number };
+  trend: { day: string; mistakes: number; sessions: number; exams: number }[];
+}
+
+export function getAnalyticsBehavior(days = 30) {
+  return request<BehaviorData>(`/analytics/behavior?days=${days}`);
+}
+
+export interface WeakPointsData {
+  weakPoints: {
+    curriculum_code: string; point_title: string; chapter_title: string; section_title: string;
+    weak_students: number; avg_mastery: number;
+  }[];
+  errorDistribution: { type: string; count: number }[];
+  chapterHeat: {
+    chapter_no: string; chapter_title: string; students: number; avg_mastery: number; weak_records: number;
+  }[];
+}
+
+export function getAnalyticsWeakPoints() {
+  return request<WeakPointsData>('/analytics/weak-points');
+}
+
+export interface ExamStatsData {
+  papers: {
+    id: string; title: string; paper_type: string; total_score: number;
+    attempts: number; submitted: number; avg_score: number | null;
+    below90: number; score90to109: number; score110to129: number; score130plus: number;
+  }[];
+  totalAttempts: number;
+}
+
+export function getAnalyticsExamStats() {
+  return request<ExamStatsData>('/analytics/exam-stats');
+}
