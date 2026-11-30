@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS exam_sources (
   question_ids UUID[] NOT NULL DEFAULT '{}',
   copyright_note TEXT NOT NULL DEFAULT '题目经改编，解析为本网站原创，不转载原卷内容',
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','reviewed','published')),
+  created_by TEXT NOT NULL DEFAULT 'teacher',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (source_name, year, exam_name)
 );
