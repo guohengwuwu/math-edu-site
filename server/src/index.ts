@@ -13,6 +13,7 @@ import contentRouter from './routes/content';
 import papersRouter from './routes/papers';
 import sourcesRouter from './routes/sources';
 import analyticsRouter from './routes/analytics';
+import qaRouter from './routes/qa';
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.use('/api', contentRouter);
 app.use('/api/papers', papersRouter);
 app.use('/api/sources', sourcesRouter);
 app.use('/api/analytics', analyticsRouter);
+app.use('/api/qa', qaRouter);
 
 app.listen(config.port, () => {
   console.log(`API 已启动: http://localhost:${config.port}`);

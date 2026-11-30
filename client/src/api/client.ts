@@ -600,3 +600,38 @@ export function getAnalyticsReport(id: string) {
 export function regenerateReportAdvice(id: string) {
   return request<{ aiSummary: string }>(`/analytics/reports/${id}/regenerate`, { method: 'POST', body: JSON.stringify({}) });
 }
+
+// ---------- 阶段 6A：题库质量巡检 ----------
+
+export interface QaIssue {
+  questionId?: string;
+  stem?: string;
+  detail: string;
+}
+
+export interface QaRuleResult {
+  rule: string;
+  label: string;
+  count: number;
+  issues: QaIssue[];
+}
+
+export interface QaReport {
+  id: string;
+  runAt: string;
+  rules: QaRuleResult[];
+  issueCount: number;
+  status: string;
+}
+
+export function runQaInspection() {
+  return request<{ report: QaReport }>('/qa/run', { method: 'POST', body: JSON.stringify({}) });
+}
+
+export function getQaReports() {
+  return request<{ items: { id: string; runAt: string; issueCount: number; status: string }[] }>('/qa/reports');
+}
+
+export function getQaReport(id: string) {
+  return request<{ report: QaReport }>(`/qa/reports/${id}`);
+}

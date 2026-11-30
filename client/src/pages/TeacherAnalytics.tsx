@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   getAnalyticsBehavior, getAnalyticsWeakPoints, getAnalyticsExamStats,
   getAnalyticsReports, getAnalyticsReport, generateAnalyticsReport, regenerateReportAdvice,
+  runQaInspection, getQaReports, getQaReport,
   type BehaviorData, type WeakPointsData, type ExamStatsData,
-  type ReportSummary, type ReportDetail,
+  type ReportSummary, type ReportDetail, type QaReport,
 } from '../api/client';
 
-type Tab = 'behavior' | 'weak' | 'exam' | 'report';
+type Tab = 'behavior' | 'weak' | 'exam' | 'report' | 'qa';
 
 const TYPE_COLORS: Record<string, string> = {
   概念性错误: '#8b5cf6', 思路性错误: '#6366f1', 运算性错误: '#f97316',
@@ -22,7 +23,7 @@ export default function TeacherAnalytics() {
 
       <div className="mt-6 flex gap-2 border-b border-slate-200">
         {([
-          ['behavior', '学习行为'], ['weak', '薄弱点'], ['exam', '预测卷成绩'], ['report', '班级报告'],
+          ['behavior', '学习行为'], ['weak', '薄弱点'], ['exam', '预测卷成绩'], ['report', '班级报告'], ['qa', '题库巡检'],
         ] as [Tab, string][]).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
             className={`border-b-2 px-4 py-2 text-sm font-medium ${tab === key ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
@@ -36,6 +37,7 @@ export default function TeacherAnalytics() {
         {tab === 'weak' && <WeakPanel />}
         {tab === 'exam' && <ExamPanel />}
         {tab === 'report' && <ReportPanel />}
+        {tab === 'qa' && <QaPanel />}
       </div>
     </div>
   );
@@ -467,6 +469,111 @@ function ReportView({ report, regenerating, error, onBack, onRegenerate }: {
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+// ---------- 阶段 6A：题库质量巡检 ----------
+
+function QaPanel() {
+  const [running, setRunning] = useState(false);
+  const [report, setReport] = useState<QaReport | null>(null);
+  const [history, setHistory] = useState<{ id: string; runAt: string; issueCount: number }[] | null>(null);
+  const [error, setError] = useState('');
+
+  const loadHistory = () => getQaReports().then((r) => setHistory(r.items)).catch((e) => setError(e.message));
+  useEffect(() => { loadHistory(); }, []);
+
+  async function handleRun() {
+    setRunning(true);
+    setError('');
+    try {
+      const r = await runQaInspection();
+      setReport(r.report);
+      loadHistory();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '巡检失败');
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-slate-500">8 条规则自动巡检题库（选项/答案/重复/分值/绑定/解析/AI 复核/草稿积压）。</p>
+          <p className="mt-0.5 text-xs text-slate-400">巡检只报告问题、不自动修改；修复请在题库管理与审核流程中完成。</p>
+        </div>
+        <button onClick={handleRun} disabled={running}
+          className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          {running ? '巡检中…' : '立即巡检'}
+        </button>
+      </div>
+      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+
+      {report && <QaResult report={report} />}
+
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <p className="border-b border-slate-100 px-4 py-2 text-xs font-medium text-slate-500">最近巡检记录</p>
+        {history === null ? (
+          <p className="px-4 py-6 text-center text-sm text-slate-400">加载中…</p>
+        ) : history.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-slate-400">还没有巡检记录。点击"立即巡检"开始第一次检查。</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {history.map((h) => (
+              <li key={h.id} className="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-50/60">
+                <span className="text-slate-600">{new Date(h.runAt).toLocaleString('zh-CN')}</span>
+                <span className="flex items-center gap-3">
+                  <span className={h.issueCount > 0 ? 'font-medium text-amber-600' : 'font-medium text-emerald-600'}>
+                    {h.issueCount > 0 ? `${h.issueCount} 个问题` : '无问题'}
+                  </span>
+                  <button onClick={() => getQaReport(h.id).then((x) => setReport(x.report)).catch((e) => setError(e.message))}
+                    className="text-blue-600 hover:underline">查看</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function QaResult({ report }: { report: QaReport }) {
+  const problemRules = report.rules.filter((r) => r.count > 0);
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-5">
+      <div className="flex items-center justify-between">
+        <h3 className="font-semibold">巡检结果 · {new Date(report.runAt).toLocaleString('zh-CN')}</h3>
+        <span className={`rounded px-2 py-1 text-xs font-medium ${report.issueCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
+          {report.issueCount > 0 ? `共 ${report.issueCount} 个问题` : '8 项规则全部通过'}
+        </span>
+      </div>
+      {problemRules.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-500">本次巡检未发现问题。</p>
+      ) : (
+        <div className="mt-4 space-y-4">
+          {problemRules.map((r) => (
+            <div key={r.rule}>
+              <p className="text-sm font-medium text-slate-700">
+                {r.label} <span className="ml-1 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-600">{r.count}</span>
+              </p>
+              <ul className="mt-1.5 space-y-1.5">
+                {r.issues.slice(0, 10).map((it, i) => (
+                  <li key={i} className="rounded border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs">
+                    {it.stem && <span className="mr-2 text-slate-700">{it.stem}…</span>}
+                    <span className="text-slate-500">{it.detail}</span>
+                  </li>
+                ))}
+                {r.issues.length > 10 && <li className="text-xs text-slate-400">…还有 {r.issues.length - 10} 条</li>}
+              </ul>
+            </div>
+          ))}
+          <p className="text-xs text-slate-400">含题 ID 的问题可在「题库管理」中检索处理；重复题干组请人工比对后删除冗余。</p>
+        </div>
+      )}
     </div>
   );
 }
