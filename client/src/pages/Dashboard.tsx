@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getDashboard, type DashboardData } from '../api/client';
+import { getDashboard, getAnalyticsTrend, getStoredUser, type DashboardData, type TrendPoint } from '../api/client';
 
 const TYPE_COLORS: Record<string, string> = {
   概念性错误: 'bg-purple-400', 思路性错误: 'bg-indigo-400', 运算性错误: 'bg-orange-400',
@@ -92,6 +92,8 @@ export default function Dashboard() {
         </section>
       </div>
 
+      <MyTrendSection />
+
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="font-semibold">最近练习</h2>
         {recentSessions.length === 0 ? (
@@ -127,6 +129,81 @@ function Card({ label, value, hint }: { label: string; value: string | number; h
       <div className="text-sm text-slate-500">{label}</div>
       <div className="mt-2 text-3xl font-bold text-slate-800">{value}</div>
       <div className="mt-1 text-xs text-slate-400">{hint}</div>
+    </div>
+  );
+}
+
+// ---------- 5B：我的掌握度趋势（最低 5 个知识点 + 班级平均对比） ----------
+
+const TREND_COLORS = ['#ef4444', '#f97316', '#8b5cf6', '#0ea5e9', '#10b981'];
+
+function MyTrendSection() {
+  const [points, setPoints] = useState<TrendPoint[] | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const user = getStoredUser();
+    if (!user?.id) { setError('未登录'); return; }
+    getAnalyticsTrend(user.id, 30).then((r) => setPoints(r.points)).catch((e) => setError(e instanceof Error ? e.message : '加载失败'));
+  }, []);
+
+  const hasData = (points?.length ?? 0) > 0;
+  const enoughSeries = hasData && points!.some((p) => p.series.length >= 2);
+
+  return (
+    <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
+      <h2 className="font-semibold">我的掌握度趋势</h2>
+      <p className="mt-1 text-xs text-slate-400">掌握度最低的 5 个知识点，近 30 天变化与班级平均对比。</p>
+      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+      {!error && points === null && <p className="mt-6 text-center text-sm text-slate-400">趋势加载中…</p>}
+      {!error && points !== null && !hasData && (
+        <p className="mt-6 text-center text-sm text-slate-400">完成一次针对性练习后，这里会显示你的掌握度变化。</p>
+      )}
+      {!error && hasData && !enoughSeries && (
+        <p className="mt-6 text-center text-sm text-slate-400">趋势图需在不同日期至少练习 2 次后才有意义，坚持几天再来查看吧。</p>
+      )}
+      {hasData && enoughSeries && <TrendChart points={points!} />}
+    </section>
+  );
+}
+
+function TrendChart({ points }: { points: TrendPoint[] }) {
+  const W = 720, H = 220, pad = 30;
+  const maxLen = Math.max(...points.map((p) => p.series.length));
+  const y = (v: number) => H - pad - (v / 100) * (H - pad * 2);
+  const x = (i: number) => pad + (i * (W - pad * 2)) / Math.max(1, maxLen - 1);
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[600px]">
+        {[0, 25, 50, 75, 100].map((t) => (
+          <g key={t}>
+            <line x1={pad} x2={W - pad} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeWidth="1" />
+            <text x={pad - 6} y={y(t) + 3} fontSize="9" fill="#94a3b8" textAnchor="end">{t}</text>
+          </g>
+        ))}
+        {points.map((p, pi) => {
+          const path = p.series.map((d, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(d.level).toFixed(1)}`).join(' ');
+          return (
+            <g key={p.curriculumCode}>
+              <path d={path} fill="none" stroke={TREND_COLORS[pi % TREND_COLORS.length]} strokeWidth="2" />
+              {p.classAvg != null && p.series.length > 0 && (
+                <line x1={pad} x2={W - pad} y1={y(p.classAvg)} y2={y(p.classAvg)}
+                  stroke={TREND_COLORS[pi % TREND_COLORS.length]} strokeWidth="1" strokeDasharray="4 4" opacity="0.45" />
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <ul className="mt-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2 lg:grid-cols-3">
+        {points.map((p, pi) => (
+          <li key={p.curriculumCode}>
+            <i className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: TREND_COLORS[pi % TREND_COLORS.length] }} />
+            <span className="font-mono text-slate-400">{p.curriculumCode}</span> {p.pointTitle}
+            <span className="ml-1 text-slate-400">（现 {p.current}%，班均 {p.classAvg ?? '—'}%）</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-slate-400">实线 = 我的掌握度，虚线 = 班级平均（同色对应同一知识点）。</p>
     </div>
   );
 }

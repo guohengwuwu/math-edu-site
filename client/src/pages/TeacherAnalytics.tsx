@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   getAnalyticsBehavior, getAnalyticsWeakPoints, getAnalyticsExamStats,
+  getAnalyticsReports, getAnalyticsReport, generateAnalyticsReport, regenerateReportAdvice,
   type BehaviorData, type WeakPointsData, type ExamStatsData,
+  type ReportSummary, type ReportDetail,
 } from '../api/client';
 
-type Tab = 'behavior' | 'weak' | 'exam';
+type Tab = 'behavior' | 'weak' | 'exam' | 'report';
 
 const TYPE_COLORS: Record<string, string> = {
   概念性错误: '#8b5cf6', 思路性错误: '#6366f1', 运算性错误: '#f97316',
@@ -20,7 +22,7 @@ export default function TeacherAnalytics() {
 
       <div className="mt-6 flex gap-2 border-b border-slate-200">
         {([
-          ['behavior', '学习行为'], ['weak', '薄弱点'], ['exam', '预测卷成绩'],
+          ['behavior', '学习行为'], ['weak', '薄弱点'], ['exam', '预测卷成绩'], ['report', '班级报告'],
         ] as [Tab, string][]).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
             className={`border-b-2 px-4 py-2 text-sm font-medium ${tab === key ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
@@ -33,6 +35,7 @@ export default function TeacherAnalytics() {
         {tab === 'behavior' && <BehaviorPanel />}
         {tab === 'weak' && <WeakPanel />}
         {tab === 'exam' && <ExamPanel />}
+        {tab === 'report' && <ReportPanel />}
       </div>
     </div>
   );
@@ -231,6 +234,239 @@ function ExamPanel() {
         </tbody>
       </table>
       <p className="px-4 py-3 text-xs text-slate-400">累计提交 {data.totalAttempts} 份 · 分数段按 150 分制划分</p>
+    </div>
+  );
+}
+
+// ---------- 5B：班级报告 ----------
+
+function ReportPanel() {
+  const [view, setView] = useState<'list' | 'detail'>('list');
+  const [items, setItems] = useState<ReportSummary[] | null>(null);
+  const [detail, setDetail] = useState<ReportDetail | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
+  const [error, setError] = useState('');
+
+  const loadList = () => getAnalyticsReports().then((r) => setItems(r.items)).catch((e) => setError(e.message));
+  useEffect(() => { loadList(); }, []);
+
+  async function handleGenerate() {
+    setGenerating(true);
+    setError('');
+    try {
+      const r = await generateAnalyticsReport();
+      setDetail(r.report);
+      setView('detail');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '生成失败');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function handleRegenerate() {
+    if (!detail) return;
+    setRegenerating(true);
+    setError('');
+    try {
+      const r = await regenerateReportAdvice(detail.id);
+      setDetail({ ...detail, aiSummary: r.aiSummary, aiFailed: false });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '重新生成失败');
+    } finally {
+      setRegenerating(false);
+    }
+  }
+
+  if (generating) {
+    return (
+      <div className="rounded-lg border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+        <p className="text-sm font-medium text-slate-600">正在生成班级学情报告…</p>
+        <p className="mt-2 text-xs text-slate-400">统计快照已完成，AI 正在撰写教学建议（约 5–15 秒）。即使 AI 失败，报告仍会生成。</p>
+      </div>
+    );
+  }
+
+  if (view === 'detail' && detail) {
+    return (
+      <ReportView
+        report={detail}
+        regenerating={regenerating}
+        error={error}
+        onBack={() => { setView('list'); setDetail(null); loadList(); }}
+        onRegenerate={handleRegenerate}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-500">按需生成班级学情报告，含统计快照与 AI 教学建议，可导出 PDF 存档。</p>
+        <button onClick={handleGenerate} disabled={generating}
+          className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          生成报告
+        </button>
+      </div>
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        {items === null ? (
+          <p className="px-4 py-8 text-center text-sm text-slate-400">加载中…</p>
+        ) : items.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-slate-400">还没有报告。点击上方"生成报告"创建第一份。</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {items.map((r) => (
+              <li key={r.id} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50/60">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-800">{r.periodLabel}</p>
+                  <p className="mt-0.5 truncate text-xs text-slate-400">
+                    {new Date(r.createdAt).toLocaleString('zh-CN')}
+                    {r.hasAi && r.aiPreview ? ` · ${r.aiPreview}` : r.hasAi ? '' : ' · AI 建议未生成'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => getAnalyticsReport(r.id).then((x) => { setDetail(x.report); setView('detail'); }).catch((e) => setError(e.message))}
+                  className="ml-4 shrink-0 text-sm text-blue-600 hover:underline">
+                  查看 →
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ReportView({ report, regenerating, error, onBack, onRegenerate }: {
+  report: ReportDetail;
+  regenerating: boolean;
+  error: string;
+  onBack: () => void;
+  onRegenerate: () => void;
+}) {
+  const s = report.snapshot;
+  const o = s.overview;
+  const maxErr = Math.max(1, ...s.errorDistribution.map((d) => d.count));
+  return (
+    <div className="print-report space-y-5">
+      <div className="no-print flex items-center justify-between">
+        <button onClick={onBack} className="text-sm text-blue-600 hover:underline">← 返回报告列表</button>
+        <div className="flex gap-2">
+          {report.aiFailed && (
+            <button onClick={onRegenerate} disabled={regenerating}
+              className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-100 disabled:opacity-50">
+              {regenerating ? '重新生成中…' : '重新生成 AI 建议'}
+            </button>
+          )}
+          <button onClick={() => window.print()}
+            className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">
+            导出 PDF
+          </button>
+        </div>
+      </div>
+      {error && <p className="no-print rounded bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+
+      <header className="border-b border-slate-200 pb-4">
+        <h2 className="text-xl font-bold text-slate-900">高一数学班级学情报告</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          报告期间：{report.periodLabel} · 生成时间：{new Date(report.createdAt).toLocaleString('zh-CN')} · 生成人：{report.createdBy}
+        </p>
+      </header>
+
+      <section>
+        <h3 className="mb-2 font-semibold text-slate-800">一、班级概况</h3>
+        <div className="grid gap-2 sm:grid-cols-4">
+          <Card label="注册学生" value={o.students} />
+          <Card label="近7日活跃" value={o.active7d} hint={`活跃率 ${o.activeRate}%`} />
+          <Card label="练习提交率" value={`${o.submitRate}%`} hint={`${o.submitted} / ${o.sessions} 次`} />
+          <Card label="预测卷参与率" value={`${o.examRate}%`} hint={`${o.examTakers} 人提交`} />
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          学习闭环：录入错题 {s.funnel.mistakes} → 生成诊断 {s.funnel.diagnosed} → 生成练习 {s.funnel.withPractice} → 完成提交 {s.funnel.submitted}
+        </p>
+      </section>
+
+      <section>
+        <h3 className="mb-2 font-semibold text-slate-800">二、高频薄弱知识点 Top 5</h3>
+        {s.weakPoints.length ? (
+          <table className="w-full border-collapse text-left text-sm">
+            <thead><tr className="border-b border-slate-200 text-xs text-slate-500">
+              <th className="py-2">课标编码</th><th className="py-2">知识点</th><th className="py-2">章节</th><th className="py-2">薄弱人数</th><th className="py-2">平均掌握度</th>
+            </tr></thead>
+            <tbody>
+              {s.weakPoints.map((p) => (
+                <tr key={p.curriculum_code} className="border-b border-slate-100">
+                  <td className="py-2 font-mono text-xs text-slate-500">{p.curriculum_code}</td>
+                  <td className="py-2">{p.point_title}</td>
+                  <td className="py-2 text-xs text-slate-500">{p.chapter_title} · {p.section_title}</td>
+                  <td className="py-2 font-medium text-red-600">{p.weak_students}</td>
+                  <td className="py-2">{p.avg_mastery}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="text-sm text-slate-400">暂无薄弱点数据（需学生完成针对性练习）。</p>}
+      </section>
+
+      <section>
+        <h3 className="mb-2 font-semibold text-slate-800">三、错误类型分布</h3>
+        {s.errorDistribution.length ? (
+          <div className="space-y-2">
+            {s.errorDistribution.map((d) => (
+              <div key={d.type}>
+                <div className="flex justify-between text-xs text-slate-600"><span>{d.type}</span><span>{d.count} 次</span></div>
+                <div className="mt-1 h-2 overflow-hidden rounded bg-slate-100">
+                  <div className="h-full rounded" style={{ width: `${(d.count / maxErr) * 100}%`, background: TYPE_COLORS[d.type] ?? '#64748b' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : <p className="text-sm text-slate-400">暂无诊断记录。</p>}
+      </section>
+
+      <section>
+        <h3 className="mb-2 font-semibold text-slate-800">四、预测卷成绩分布</h3>
+        {s.examPapers.length ? (
+          <table className="w-full border-collapse text-left text-sm">
+            <thead><tr className="border-b border-slate-200 text-xs text-slate-500">
+              <th className="py-2">试卷</th><th className="py-2">提交</th><th className="py-2">平均分</th>
+              <th className="py-2">&lt;90</th><th className="py-2">90–109</th><th className="py-2">110–129</th><th className="py-2">≥130</th>
+            </tr></thead>
+            <tbody>
+              {s.examPapers.map((p) => (
+                <tr key={p.id} className="border-b border-slate-100">
+                  <td className="py-2">{p.title} <span className="text-xs text-slate-400">（满分 {p.total_score}）</span></td>
+                  <td className="py-2">{p.submitted}</td>
+                  <td className="py-2 font-semibold text-blue-700">{p.avg_score ?? '—'}</td>
+                  <td className="py-2">{p.below90}</td>
+                  <td className="py-2">{p.score90to109}</td>
+                  <td className="py-2">{p.score110to129}</td>
+                  <td className="py-2">{p.score130plus}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="text-sm text-slate-400">暂无预测卷提交数据。</p>}
+      </section>
+
+      <section>
+        <h3 className="mb-2 font-semibold text-slate-800">五、教学建议（AI 生成）</h3>
+        {report.aiSummary ? (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-slate-700">{report.aiSummary}</pre>
+            <p className="mt-3 border-t border-slate-200 pt-2 text-xs text-slate-400">
+              以上建议基于本报告统计数据自动生成，供教师参考；所有统计数字由系统计算，未经 AI 修改。
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50 p-4 text-sm text-amber-700">
+            AI 建议生成失败，统计部分不受影响。可点击上方"重新生成 AI 建议"重试（使用本次快照数字）。
+          </div>
+        )}
+      </section>
     </div>
   );
 }

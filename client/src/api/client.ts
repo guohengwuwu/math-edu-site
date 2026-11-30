@@ -532,3 +532,71 @@ export interface ExamStatsData {
 export function getAnalyticsExamStats() {
   return request<ExamStatsData>('/analytics/exam-stats');
 }
+
+// ---------- 阶段 5B：个人趋势 + 班级报告 ----------
+
+export interface TrendPoint {
+  curriculumCode: string;
+  pointTitle: string;
+  current: number;
+  classAvg: number | null;
+  series: { day: string; level: number }[];
+}
+
+export function getAnalyticsTrend(studentId: string, days = 30) {
+  return request<{ points: TrendPoint[] }>(`/analytics/trend/${studentId}?days=${days}`);
+}
+
+export interface ReportSummary {
+  id: string;
+  periodLabel: string;
+  createdBy: string;
+  createdAt: string;
+  hasAi: boolean;
+  aiPreview: string | null;
+}
+
+export function getAnalyticsReports() {
+  return request<{ items: ReportSummary[] }>('/analytics/reports');
+}
+
+export interface ReportDetail {
+  id: string;
+  periodLabel: string;
+  createdBy: string;
+  createdAt: string;
+  aiSummary: string | null;
+  aiFailed: boolean;
+  snapshot: {
+    generatedAt: string;
+    overview: {
+      students: number; active7d: number; activeRate: number; mistakes: number; diagnoses: number;
+      sessions: number; submitted: number; submitRate: number; examTakers: number; examRate: number;
+    };
+    funnel: { mistakes: number; diagnosed: number; withPractice: number; submitted: number };
+    weakPoints: {
+      curriculum_code: string; point_title: string; chapter_title: string; section_title: string;
+      weak_students: number; avg_mastery: number;
+    }[];
+    errorDistribution: { type: string; count: number }[];
+    chapterHeat: { chapter_no: string; chapter_title: string; students: number; avg_mastery: number; weak_records: number }[];
+    examPapers: {
+      id: string; title: string; paper_type: string; total_score: number;
+      attempts: number; submitted: number; avg_score: number | null;
+      below90: number; score90to109: number; score110to129: number; score130plus: number;
+    }[];
+    totalExamAttempts: number;
+  };
+}
+
+export function generateAnalyticsReport() {
+  return request<{ report: ReportDetail }>('/analytics/reports', { method: 'POST', body: JSON.stringify({}) });
+}
+
+export function getAnalyticsReport(id: string) {
+  return request<{ report: ReportDetail }>(`/analytics/reports/${id}`);
+}
+
+export function regenerateReportAdvice(id: string) {
+  return request<{ aiSummary: string }>(`/analytics/reports/${id}/regenerate`, { method: 'POST', body: JSON.stringify({}) });
+}
